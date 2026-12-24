@@ -1,0 +1,17 @@
+{
+  "name": "健身记录 · Fitrak",
+  "short_name": "健身记录",
+  "description": "个人力量训练追踪与数据仪表盘",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6F1",
+  "theme_color": "#F4F6F1",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231FBF5F'/%3E%3Cpath d='M18 22v20M12 26v12M24 26v12M18 32h28M40 26v12M52 26v12M46 22v20' stroke='%2304170C' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

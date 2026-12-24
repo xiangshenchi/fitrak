@@ -40,6 +40,11 @@ export async function onRequestPost({ request, env, data }) {
     : (await env.DB.prepare('INSERT INTO sessions (user_id, date, day_id, note) VALUES (?, ?, ?, ?)')
         .bind(uid, b.date, b.day_id, b.note ?? null).run()).meta.last_row_id;
 
+  if (existing && b.note !== undefined) {
+    await env.DB.prepare('UPDATE sessions SET note = ? WHERE id = ? AND user_id = ?')
+      .bind(b.note ?? null, sessionId, uid).run();
+  }
+
   if (!logs) return json({ id: sessionId, reused: !!existing }, existing ? 200 : 201);
 
   // 删除旧明细 + 写入本次全部明细，放在同一 batch 里保证原子性

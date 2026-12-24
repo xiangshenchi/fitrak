@@ -712,6 +712,98 @@ button.btn-del:hover { border-color: var(--danger); }
 }
 .auth-switch:hover { color: var(--accent-deep); }
 
+/* ---------- 动作超负荷微提示 & 沿用上次 ---------- */
+.ex-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.overload-badge {
+  font-size: 10.5px; font-weight: 800;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1px solid rgba(31, 191, 95, .3);
+  padding: 2px 7px; border-radius: 999px;
+  white-space: nowrap;
+}
+.btn-reuse {
+  min-height: 26px; padding: 2px 8px;
+  font-size: 11px; font-weight: 700;
+  color: var(--muted); background: var(--field);
+  border: 1px solid var(--line); border-radius: 999px;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.btn-reuse:hover { color: var(--accent-deep); border-color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- 单组完成打勾 ---------- */
+.set-tick {
+  flex: none;
+  width: 34px; height: 34px; min-height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--field);
+  color: var(--faint);
+  font-size: 14px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+  transition: all .15s ease;
+}
+.set-tick:hover { border-color: var(--accent); color: var(--accent-deep); }
+.set-tick.checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.set-row.set-done .set-field {
+  background: rgba(230, 247, 236, .42);
+  border-color: rgba(31, 191, 95, .35);
+}
+
+/* ---------- 训练备注 ---------- */
+.note-card { margin-top: 14px; margin-bottom: 0; padding: 12px 14px; }
+.note-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.note-input { width: 100%; }
+.hist-note {
+  font-size: 12.5px; color: var(--muted);
+  background: var(--field); border-radius: 8px;
+  padding: 6px 10px; margin-bottom: 8px;
+}
+
+/* ---------- 组间休息倒计时浮动条 ---------- */
+.rest-bar {
+  position: fixed;
+  left: 12px; right: 12px;
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin-inline: auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  padding: 10px 14px;
+  border-radius: 16px;
+  box-shadow: 0 14px 36px -10px rgba(15, 19, 16, .45);
+  z-index: 40;
+}
+.rest-bar[hidden] { display: none; }
+.rest-left { display: flex; flex-direction: column; line-height: 1.2; }
+.rest-label { font-size: 10.5px; font-weight: 700; opacity: .75; }
+.rest-time { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+.rest-presets, .rest-actions { display: flex; align-items: center; gap: 5px; }
+.rest-chip, .rest-btn {
+  min-height: 30px; padding: 4px 9px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08); color: var(--toast-fg);
+  font-size: 11.5px; font-weight: 700;
+}
+.rest-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rest-btn.skip { border-color: transparent; background: rgba(255, 255, 255, .14); }
+
+@media (min-width: 768px) {
+  .rest-bar { bottom: 20px; }
+}
+
+/* ---------- 图表页单动作力量进步卡片 ---------- */
+.chart-full { margin-top: 14px; }
+.chart-ex-head { flex-wrap: wrap; }
+.ex-select { min-height: 36px; padding: 5px 10px; font-size: 13px; font-weight: 700; }
+
 /* 屏幕阅读器用：视觉隐藏但可被键盘/读屏访问 */
 .sr-only {
   position: absolute;
