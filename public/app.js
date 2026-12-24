@@ -354,7 +354,10 @@ async function renderToday() {
     </header>
 
     <section class="bar-sec">
-      <div class="progress-label" id="progLabel">今日进度</div>
+      <div class="bar-head">
+        <div class="progress-label" id="progLabel">今日进度</div>
+        <span class="bar-pct" id="progPct">0%</span>
+      </div>
       <div class="bar"><i id="progBar"></i></div>
       <div class="bar-meta"><span id="progDone">已完成 0</span><span id="progLeft">剩余 0</span></div>
     </section>
@@ -369,7 +372,7 @@ async function renderToday() {
       ${days.map(d => `<button type="button" class="chip${d.id === selectedDayId ? ' active' : ''}" data-day="${d.id}">${escapeHtml(d.name)}</button>`).join('')}
     </div>
 
-    <div id="exWrap"></div>
+    <div id="exWrap" class="ex-grid"></div>
     ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法保存训练</div>' : ''}
     <button type="button" class="primary big" id="save"${state.demo ? ' disabled' : ''}>${state.demo ? 'Demo 只读' : '完成本次训练'}</button>
   </main>`;
@@ -396,6 +399,7 @@ async function renderToday() {
     const pct = totalEx ? Math.round((doneEx / totalEx) * 100) : 0;
 
     setText('progLabel', `今日进度 · ${doneEx}/${totalEx} 动作`);
+    setText('progPct', pct + '%');
     const bar = document.getElementById('progBar');
     if (bar) bar.style.width = pct + '%';
     setText('progDone', `已完成 ${doneEx}`);
@@ -538,13 +542,25 @@ async function renderPlan() {
   const { days } = await getPlan();
   app.innerHTML = `<main>
     <div class="page-head"><h1>训练计划</h1><p>${days.length} 个训练日 · 共 ${days.reduce((a, d) => a + d.exercises.length, 0)} 个动作</p></div>
-    ${days.map(d => `
-      <section class="card plan-card">
-        <h3>${escapeHtml(d.name)}</h3>
-        <ol class="plan-list">
-          ${d.exercises.map(e => `<li><span class="pe-name">${escapeHtml(e.name)}</span><a class="pe-demo" href="${escapeHtml(e.tutorial_url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(e.name)} 动作示范">示范</a><span class="pe-meta">${e.target_sets}×${e.target_reps} · ${escapeHtml(e.equipment || '自重')}</span></li>`).join('')}
-        </ol>
-      </section>`).join('')}
+    <div class="plan-grid">
+      ${days.map(d => `
+        <section class="card plan-card">
+          <div class="card-head">
+            <h3>${escapeHtml(d.name)}</h3>
+            <span class="pill-badge muted">${d.exercises.length} 个动作</span>
+          </div>
+          <ol class="plan-list">
+            ${d.exercises.map((e, idx) => `<li>
+              <div class="pe-left">
+                <span class="pe-idx">${idx + 1}</span>
+                <span class="pe-name">${escapeHtml(e.name)}</span>
+                <a class="pe-demo" href="${escapeHtml(e.tutorial_url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(e.name)} 动作示范">示范</a>
+              </div>
+              <span class="pe-meta">${e.target_sets}×${e.target_reps} · ${escapeHtml(e.equipment || '自重')}</span>
+            </li>`).join('')}
+          </ol>
+        </section>`).join('')}
+    </div>
   </main>`;
 }
 
@@ -650,6 +666,7 @@ async function ensureChart() {
 async function renderCharts() {
   const [{ weights }, { sessions }] = await Promise.all([api('/api/body-weights'), api('/api/sessions')]);
   const chartLoaded = await ensureChart();
+  const latestWeight = weights.length ? weights[weights.length - 1].weight : null;
   app.innerHTML = `<main>
     <div class="page-head"><h1>数据图表</h1><p>体重变化与每周训练频率</p></div>
     ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法添加体重记录</div>' : ''}
@@ -660,8 +677,19 @@ async function renderCharts() {
         <button type="button" class="primary" id="bwAdd"${state.demo ? ' disabled' : ''}>${state.demo ? 'Demo 只读' : '记录'}</button>
       </div>
     </section>
-    <section class="card"><h3>体重曲线</h3>${chartLoaded ? '<div class="chart-wrap"><canvas id="wChart"></canvas></div>' : '<p class="loading-txt">图表库加载失败，请刷新重试。</p>'}</section>
-    <section class="card"><h3>每周训练次数</h3>${chartLoaded ? '<div class="chart-wrap"><canvas id="cChart"></canvas></div>' : ''}</section>
+    <div class="charts-grid">
+      <section class="card">
+        <div class="card-head">
+          <h3>体重曲线</h3>
+          ${latestWeight != null ? `<span class="pill-badge">最新 ${escapeHtml(String(latestWeight))} kg</span>` : ''}
+        </div>
+        ${chartLoaded ? '<div class="chart-wrap"><canvas id="wChart"></canvas></div>' : '<p class="loading-txt">图表库加载失败，请刷新重试。</p>'}
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>每周训练次数</h3></div>
+        ${chartLoaded ? '<div class="chart-wrap"><canvas id="cChart"></canvas></div>' : ''}
+      </section>
+    </div>
   </main>`;
 
   if (chartLoaded) {

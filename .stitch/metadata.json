@@ -1,0 +1,42 @@
+{
+  "projectId": "10187588862734691664",
+  "title": "Fitrak - MOMENTUM UI Redesign",
+  "stitchUrl": "https://stitch.withgoogle.com/projects/10187588862734691664",
+  "designSystem": {
+    "assetId": "4697934294687874146",
+    "displayName": "MOMENTUM 2.0 (电光绿亮场)"
+  },
+  "lastSyncTime": "2026-12-24T20:35:00+08:00",
+  "screens": {
+    "login": {
+      "id": "3e2d2d5df62141989a045f6fb0d9c52f",
+      "title": "健身记录 - 登录",
+      "screenshot": ".stitch/designs/login.png"
+    },
+    "today": {
+      "id": "e78dbcb3979d4937a32d7fa7b3b3a80a",
+      "title": "今天 - 今日训练",
+      "screenshot": ".stitch/designs/today.png"
+    },
+    "plan": {
+      "id": "5177a0e86a2843d2991a27bc9096d54f",
+      "title": "计划 - 训练计划",
+      "screenshot": ".stitch/designs/plan.png"
+    },
+    "history": {
+      "id": "27e75820c5224c32baced67a941d91ce",
+      "title": "记录 - 训练记录",
+      "screenshot": ".stitch/designs/history.png"
+    },
+    "charts": {
+      "id": "593da341cbfb463a835af2312da223c4",
+      "title": "图表 - 数据图表",
+      "screenshot": ".stitch/designs/charts.png"
+    },
+    "checkin": {
+      "id": "469ace53ba0042c49798fb79aeadaadd",
+      "title": "打卡 - 本周打卡",
+      "screenshot": ".stitch/designs/checkin.png"
+    }
+  }
+}
