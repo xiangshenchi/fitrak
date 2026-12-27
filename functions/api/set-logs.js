@@ -23,12 +23,18 @@ export async function onRequestPost({ request, env, data }) {
     return json({ error: 'session_id, plan_exercise_id, set_no required' }, 400);
   }
   if (!isValidLogRow(b)) return json({ error: 'invalid log row' }, 400);
-  // session_id 必须归属当前用户
+  // session_id 与 plan_exercise_id 必须归属当前用户
   const own = await env.DB.prepare('SELECT id FROM sessions WHERE id = ? AND user_id = ?').bind(b.session_id, uid).first();
   if (!own) return json({ error: 'session not found' }, 404);
+  const ownEx = await env.DB.prepare(
+    `SELECT pe.id FROM plan_exercises pe
+     JOIN plan_days pd ON pd.id = pe.day_id
+     WHERE pe.id = ? AND pd.user_id = ?`
+  ).bind(b.plan_exercise_id, uid).first();
+  if (!ownEx) return json({ error: 'invalid plan_exercise_id' }, 400);
   const r = await env.DB.prepare(
-    'INSERT INTO set_logs (session_id, plan_exercise_id, set_no, weight, reps) VALUES (?,?,?,?,?)'
-  ).bind(b.session_id, b.plan_exercise_id, b.set_no, b.weight ?? null, b.reps ?? null).run();
+    'INSERT INTO set_logs (user_id, session_id, plan_exercise_id, set_no, weight, reps) VALUES (?,?,?,?,?,?)'
+  ).bind(uid, b.session_id, b.plan_exercise_id, b.set_no, b.weight ?? null, b.reps ?? null).run();
   return json({ id: r.meta.last_row_id }, 201);
 }
 

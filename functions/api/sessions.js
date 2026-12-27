@@ -32,6 +32,23 @@ export async function onRequestPost({ request, env, data }) {
     if (!logs.every(isValidLogRow)) return json({ error: 'invalid log row' }, 400);
   }
 
+  const ownDay = await env.DB.prepare('SELECT id FROM plan_days WHERE id = ? AND user_id = ?')
+    .bind(b.day_id, uid).first();
+  if (!ownDay) return json({ error: 'day not found' }, 404);
+
+  if (logs) {
+    const exIds = [...new Set(logs.map(l => l.plan_exercise_id))];
+    const ph = exIds.map(() => '?').join(',');
+    const ownedEx = await env.DB.prepare(
+      `SELECT pe.id FROM plan_exercises pe
+       JOIN plan_days pd ON pd.id = pe.day_id
+       WHERE pd.user_id = ? AND pe.id IN (${ph})`
+    ).bind(uid, ...exIds).all();
+    if ((ownedEx.results?.length || 0) !== exIds.length) {
+      return json({ error: 'invalid plan_exercise_id' }, 400);
+    }
+  }
+
   const existing = await env.DB.prepare(
     'SELECT id FROM sessions WHERE user_id = ? AND date = ? AND day_id = ? ORDER BY id DESC LIMIT 1'
   ).bind(uid, b.date, b.day_id).first();
@@ -51,8 +68,8 @@ export async function onRequestPost({ request, env, data }) {
   const stmts = [env.DB.prepare('DELETE FROM set_logs WHERE session_id = ?').bind(sessionId)];
   for (const l of logs) {
     stmts.push(env.DB.prepare(
-      'INSERT INTO set_logs (session_id, plan_exercise_id, set_no, weight, reps) VALUES (?,?,?,?,?)'
-    ).bind(sessionId, l.plan_exercise_id, l.set_no, l.weight ?? null, l.reps ?? null));
+      'INSERT INTO set_logs (user_id, session_id, plan_exercise_id, set_no, weight, reps) VALUES (?,?,?,?,?,?)'
+    ).bind(uid, sessionId, l.plan_exercise_id, l.set_no, l.weight ?? null, l.reps ?? null));
   }
   await env.DB.batch(stmts);
   return json({ id: sessionId, saved: logs.length, reused: !!existing });

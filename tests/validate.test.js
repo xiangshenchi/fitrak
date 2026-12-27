@@ -4,10 +4,15 @@ import { isValidDate, isValidLogRow, isPositiveInt, isValidWeight } from '../fun
 describe('isValidDate', () => {
   it('accepts YYYY-MM-DD', () => {
     expect(isValidDate('2026-10-14')).toBe(true);
+    expect(isValidDate('2024-02-29')).toBe(true);
   });
-  it('rejects other shapes', () => {
+  it('rejects other shapes and impossible calendar dates', () => {
     expect(isValidDate('2026/10/14')).toBe(false);
     expect(isValidDate('20261014')).toBe(false);
+    expect(isValidDate('2026-02-31')).toBe(false);
+    expect(isValidDate('2026-02-29')).toBe(false);
+    expect(isValidDate('2026-13-01')).toBe(false);
+    expect(isValidDate('2026-00-10')).toBe(false);
     expect(isValidDate('')).toBe(false);
     expect(isValidDate(20261014)).toBe(false);
     expect(isValidDate(null)).toBe(false);

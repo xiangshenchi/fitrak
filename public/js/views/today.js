@@ -26,12 +26,13 @@ export async function renderToday() {
   let currentNote = '';
   let lastSessions = [];
 
+  const uidPart = state.uid != null ? state.uid : 'anon';
   const dayById = id => days.find(d => d.id === id) || days[0];
-  const draftKey = id => 'draft_' + id;
-  const doneSetKey = id => 'done_sets_' + id;
+  const draftKey = id => `draft_${uidPart}_${selectedDate}_${id}`;
+  const doneSetKey = id => `done_sets_${uidPart}_${selectedDate}_${id}`;
 
   app.innerHTML = `<main>
-    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读体验</div>' : ''}
+    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读体验，无法保存训练</div>' : ''}
     <header class="hero">
       <div class="hero-left">
         <button type="button" class="hero-date" id="heroGreet" aria-label="选择日期">${escapeHtml(greetText(selectedDate))}</button>
@@ -67,7 +68,6 @@ export async function renderToday() {
       <input type="text" id="sessionNote" class="control note-input" maxlength="120" placeholder="记录今日状态、泵感或动作调整…" ${state.demo ? 'disabled' : ''} />
     </div>
 
-    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法保存训练</div>' : ''}
     <button type="button" class="primary big" id="save"${state.demo ? ' disabled' : ''}>${state.demo ? 'Demo 只读' : '完成本次训练'}</button>
   </main>`;
 
@@ -231,7 +231,7 @@ export async function renderToday() {
     });
   }
 
-  let sessionsLoaded = false;
+  let sessionsLoaded = true;
 
   async function syncView(useCache = false) {
     if (!useCache || !sessionsLoaded) {
@@ -291,19 +291,19 @@ export async function renderToday() {
       localStorage.removeItem(doneSetKey(selectedDayId));
       toast('已保存 · 完成本次训练');
       pulse(btn);
-      await syncView();
+      await syncView(false);
     } catch (e) {
       localStorage.setItem(draftKey(selectedDayId), JSON.stringify(grouped));
       if (e.isNetwork) {
         enqueueOfflineSync('/api/sessions', 'POST', payload);
-        toast('网络断开，已暂存离线队列，联网后自动同步');
+        toast('网络断开，已暂存离线队列，联网后自动同步', 'info', 3000);
       } else {
-        toast('保存失败，已存本地草稿', 'error');
+        toast(e.message || '保存失败，已存本地草稿', 'error');
       }
     } finally {
-      btn.disabled = false;
+      btn.disabled = state.demo;
     }
   };
 
-  await syncView();
+  await syncView(true);
 }

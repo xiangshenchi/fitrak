@@ -6,20 +6,24 @@
 
 - **Base URL**：与前端同域，路径均以 `/api/` 开头。
 - **Content-Type**：请求与响应均为 `application/json; charset=utf-8`。
-- **鉴权**：除 `POST /api/login` 外，所有接口经 [_middleware.js](../functions/api/_middleware.js) 校验 `fit_auth` Cookie（HMAC 签名，30 天有效）。未登录或签名失效返回 `401 {"error":"unauthorized"}`，前端收到 401 会跳转登录页。
+- **鉴权**：除 `POST /api/login`、`POST /api/register` 外，所有接口经 [_middleware.js](../functions/api/_middleware.js) 校验 `fit_auth` Cookie（v2 JSON HMAC 签名，30 天有效）。未登录或签名失效返回 `401 {"error":"unauthorized"}`；Demo 模式仅放行 `GET`，写操作返回 `403 {"error":"demo_mode_readonly"}`。
 - **错误格式**：统一为 `{ "error": "<说明>" }`，状态码为对应语义码。
-- **时间格式**：`date` / `monthStart` 一律为 `YYYY-MM-DD`（本地时区由前端计算后传入，避免 Workers UTC 偏差）。
+- **时间格式**：`date` / `monthStart` 一律为真实有效的 `YYYY-MM-DD` 日历日期（本地时区由前端计算后传入，避免 Workers UTC 偏差）。
 
 ## 端点一览
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |---|---|---|---|
-| POST | `/api/login` | 公开 | 登录 |
+| POST | `/api/login` | 公开 | 登录（账号密码 / owner 仅密码 / Demo 只读） |
+| POST | `/api/register` | 公开 | 注册新用户并克隆默认训练计划 |
 | POST | `/api/logout` | 需要 | 退出登录 |
+| GET | `/api/me` | 需要 | 当前登录用户信息与 `demo` 状态 |
 | GET | `/api/plan` | 需要 | 训练计划（含教程链接） |
 | GET | `/api/sessions` | 需要 | 训练会话列表 |
 | POST | `/api/sessions` | 需要 | 保存一次训练 |
 | DELETE | `/api/sessions?id=` | 需要 | 删除一次训练（含明细） |
+| GET | `/api/sessions-last?day_id=&before_date=` | 需要 | 指定训练日此前最近 2 次训练与明细 |
+| GET | `/api/exercise-progress?plan_exercise_id=` | 需要 | 单动作历史最高重量与估算 1RM 曲线 |
 | GET | `/api/set-logs?session_id=` | 需要 | 某次训练的组明细 |
 | POST | `/api/set-logs` | 需要 | 追加单条组明细 |
 | DELETE | `/api/set-logs?id=` | 需要 | 删除单条组明细 |
@@ -35,12 +39,22 @@
 
 ### POST /api/login（公开）
 
-- **请求体**：`{ "password": "<APP_PASSWORD>" }`
-- **成功**：`200 { "ok": true }`，并 `Set-Cookie: fit_auth=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000[; Secure]`（线上 HTTPS 自动带 `Secure`）。
+- **请求体**：`{ "username"?, "password" }`（不传 `username` 时兼容 owner 快速登录）或 `{ "demo": true }`。
+- **成功**：`200 { "ok": true, "user": { "uid", "username", "demo" } }`，并设置 `HttpOnly` Cookie。
 - **失败**：
-  - `400 {"error":"bad request"}`：请求体不是合法 JSON。
-  - `401 {"error":"invalid password"}`：密码错误。
+  - `400 {"error":"bad request"}` / `{"error":"password required"}`
+  - `401 {"error":"invalid credentials"}`
   - `429 {"error":"尝试次数过多，请 15 分钟后再试"}`：同一 IP 在 15 分钟窗口内失败 ≥ 10 次。
+
+### POST /api/register（公开）
+
+- **请求体**：`{ "username", "password", "confirm"? }`（用户名 3–20 字符，密码 ≥ 6 位）。
+- **成功**：`201 { "ok": true, "username", "user": { "uid", "username", "demo": false } }`，并克隆 owner 默认计划。
+- **失败**：`400` 参数不合法；`409 {"error":"用户名已存在"}`；`429` 触发限流。
+
+### GET /api/me
+
+- **成功**：`200 { "user": { "uid", "username", "demo" } }`（Demo 模式返回 `username: "demo", demo: true`）。
 
 ### POST /api/logout
 
@@ -126,9 +140,9 @@
 
 ### DELETE /api/body-weights?id=
 
-- **查询参数**：`id`。
+- **查询参数**：`id`（正整数）。
 - **响应**：`200 { "ok": true }`。
-- **错误**：`400 {"error":"id required"}`。
+- **错误**：`400 {"error":"invalid id"}`；`404 {"error":"not found"}`。
 
 ---
 

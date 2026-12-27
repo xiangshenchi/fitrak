@@ -812,3 +812,69 @@ button.btn-del:hover { border-color: var(--danger); }
   overflow: hidden; clip: rect(0,0,0,0);
   white-space: nowrap; border: 0;
 }
+
+/* ---------- 补充：移动端避开右上角退出按钮、Toast info、体重列表、热力图图例 ---------- */
+@media (max-width: 767px) {
+  .hero { padding-right: 46px; }
+}
+
+.toast.toast-info { background: #15221B; color: var(--toast-fg); }
+.toast.toast-info .toast-dot { background: var(--accent-soft); color: var(--accent-deep); }
+
+.bw-list { display: flex; flex-direction: column; gap: 6px; }
+.bw-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.bw-item-date { font-size: 13px; color: var(--muted); font-weight: 600; }
+.bw-item-val { font-size: 15px; font-weight: 800; margin-right: auto; margin-left: 8px; font-variant-numeric: tabular-nums; }
+
+.heat-head {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+.heat-cell { padding: 0; min-height: 0; cursor: pointer; }
+.heat-cell:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.heat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.heat-legend { display: inline-flex; align-items: center; gap: 10px; }
+.heat-legend i {
+  display: inline-block;
+  width: 11px; height: 11px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.heat-legend i.lg-on { background: var(--accent); border-color: var(--accent); }
+.heat-legend i.lg-today { background: var(--surface); border-color: var(--accent-deep); box-shadow: 0 0 0 1px var(--accent-deep) inset; }
+.heat-selected { font-weight: 700; color: var(--text); min-height: 18px; }
+
+.trend-bar { height: 0; min-height: 4px; transition: height .35s cubic-bezier(.2, .8, .2, 1); }
+.trend-bar.empty-bar { background: var(--line); }
+
+@media (min-width: 768px) {
+  .heat-wrap { max-width: 220px; margin-inline: auto; }
+  .heat-head { gap: 5px; }
+}

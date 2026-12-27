@@ -91,19 +91,25 @@ plan_exercises.name ─── exercise_tutorials.exercise_name  （名称关联�
 | 索引 | 表 | 字段 | 用途 |
 |---|---|---|---|
 | `idx_sessions_date_day` | `sessions` | `(date, day_id)` | 按日期/训练日查询与复用判断 |
+| `idx_sessions_user_date_day` | `sessions` | `(user_id, date, day_id)` | 多用户按日期/训练日查询与复用判断 |
 | `idx_set_logs_session` | `set_logs` | `(session_id)` | 按会话取明细 |
+| `idx_set_logs_user_session` | `set_logs` | `(user_id, session_id)` | 多用户按会话取明细 |
+| `idx_plan_days_user` | `plan_days` | `(user_id)` | 多用户按账号取训练日 |
 | `idx_plan_exercises_day` | `plan_exercises` | `(day_id)` | 按训练日取动作 |
+| `idx_plan_exercises_user_day` | `plan_exercises` | `(user_id, day_id)` | 多用户按训练日取动作 |
 | `idx_body_weights_date` | `body_weights` | `(date)` | 体重按日期排序 |
+| `idx_body_weights_user_date` | `body_weights` | `(user_id, date)` | 多用户体重按日期排序 |
 | `idx_login_attempts_ip_ts` | `login_attempts` | `(ip, ts)` | 限流窗口计数 |
+| `idx_users_username` | `users` | `(username)` | 按用户名查找账号 |
 
-> `exercise_tutorials` 以 `exercise_name` 为主键，天然带索引，无需额外索引。
+> `exercise_tutorials` 以 `exercise_name` 为主键，天然带索引，无需额外索引。五张业务表（`plan_days` / `plan_exercises` / `sessions` / `set_logs` / `body_weights`）均含 `user_id` 列用于数据隔离。
 
 ## 迁移策略
 
 ### 两种建库方式
 
 - **新库**：执行 [`schema.sql`](../schema.sql)。⚠️ 该脚本开头 `DROP TABLE` 重建，**执行后原有数据全部丢失**，只可用于全新数据库。
-- **已有库**：执行 [`migrations/`](../migrations) 下的增量脚本，全部**幂等、可重复执行**。
+- **已有库**：执行 [`migrations/`](../migrations) 下的增量脚本。
 
 ```bash
 npm run db:init:local       # 新库（本地）       npm run db:init:remote       # 新库（线上）
@@ -116,13 +122,15 @@ npm run db:migrate:local    # 已有库（本地）     npm run db:migrate:remot
 |---|---|---|
 | `0002_indexes_and_login_attempts.sql` | 补齐索引；新增 `login_attempts` 表 | `CREATE INDEX IF NOT EXISTS`、`CREATE TABLE IF NOT EXISTS` |
 | `0003_exercise_tutorials.sql` | 新增 `exercise_tutorials` 表与 20 条链接 | `CREATE TABLE IF NOT EXISTS`、`INSERT OR REPLACE` |
+| `0004_users.sql` | 新增 `users` 表；五张业务表新增 `user_id` 列 | 表/索引 `IF NOT EXISTS`（`ALTER TABLE` 由 `_schema.js` 兜底容错） |
+| `0005_user_id_indexes.sql` | 补齐以 `user_id` 为前导列的复合索引 | `CREATE INDEX IF NOT EXISTS` |
 
 ### 约定
 
-- **顺序编号**：新增迁移按 `0004_`、`0005_` … 递增，文件名格式 `NNNN_<描述>.sql`。
-- **幂等**：所有迁移必须可重复执行（`IF NOT EXISTS` / `INSERT OR REPLACE`），以便在面板 Console 中安全重放。
+- **顺序编号**：新增迁移按 `0006_`、`0007_` … 递增，文件名格式 `NNNN_<描述>.sql`。
+- **幂等**：所有迁移尽量可重复执行（`IF NOT EXISTS` / `INSERT OR REPLACE`），以便在面板 Console 中安全重放。
 - **一致性**：`0003` 的动作→链接数据须与 `schema.sql` 中 `exercise_tutorials` 的预置数据保持一致；修改任一处需同步另一处。
-- **发布顺序**：涉及新表的接口（如 `/api/plan` 读 `exercise_tutorials`）务必**先执行迁移、再发布代码**，否则线上会因表不存在而报错。
+- **发布顺序**：涉及新表/新列的接口务必**先执行迁移、再发布代码**，否则线上可能报错。
 
 ## 备份与迁移
 

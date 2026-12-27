@@ -1,11 +1,11 @@
 /* ============================================================
    Fitrak 前端入口（零构建原生 ES Modules）
    ============================================================ */
-import { state, getPlan, escapeHtml, askConfirm, flushOfflineSync } from './js/api.js';
+import { state, getPlan, clearPlanCache, api, escapeHtml, askConfirm, flushOfflineSync } from './js/api.js';
 import { renderLogin } from './js/views/auth.js';
 import { renderToday } from './js/views/today.js';
 import { renderPlan } from './js/views/plan.js';
-import { renderHistory } from './js/views/history.js';
+import { renderHistory, resetHistoryState } from './js/views/history.js';
 import { renderCharts, destroyCharts } from './js/views/charts.js';
 import { renderCheckin } from './js/views/checkin.js';
 import { stopRestTimer } from './js/timer.js';
@@ -13,19 +13,22 @@ import { stopRestTimer } from './js/timer.js';
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
 
-state.onUnauthorized = () => renderLogin(boot);
-
-function checkDemo() {
-  const cookie = document.cookie.split(';').find(c => c.trim().startsWith('fit_auth='));
-  if (!cookie) return false;
-  try {
-    const token = cookie.trim().split('=')[1];
-    const [payload] = token.split('.');
-    if (!payload) return false;
-    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    return !!json.demo;
-  } catch { return false; }
+function resetClientState() {
+  stopRestTimer();
+  destroyCharts();
+  clearPlanCache();
+  resetHistoryState();
+  state.uid = null;
+  state.username = null;
+  state.demo = false;
+  const btn = document.getElementById('logoutBtn');
+  if (btn) btn.remove();
 }
+
+state.onUnauthorized = () => {
+  resetClientState();
+  renderLogin(boot);
+};
 
 function mountLogoutBtn() {
   let btn = document.getElementById('logoutBtn');
@@ -34,23 +37,22 @@ function mountLogoutBtn() {
     btn.type = 'button';
     btn.id = 'logoutBtn';
     btn.className = 'logout-btn';
-    btn.title = '退出登录';
     btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 17l-5-5 5-5M5 12h12M14 5h5v14h-5"/></svg>';
     btn.onclick = () => confirmLogout();
     document.body.appendChild(btn);
   }
-  btn.hidden = state.demo;
+  btn.title = state.demo ? '退出演示' : '退出登录';
+  btn.setAttribute('aria-label', btn.title);
+  btn.hidden = false;
 }
 
 async function confirmLogout() {
-  const ok = await askConfirm('确定退出登录？', { confirmText: '退出', cancelText: '取消' });
-  if (!ok) return;
+  if (!state.demo) {
+    const ok = await askConfirm('确定退出登录？', { confirmText: '退出', cancelText: '取消' });
+    if (!ok) return;
+  }
   try { await fetch('/api/logout', { method: 'POST' }); } catch { }
-  document.cookie = 'fit_auth=; path=/; max-age=0';
-  state.demo = false;
-  stopRestTimer();
-  const btn = document.getElementById('logoutBtn');
-  if (btn) btn.remove();
+  resetClientState();
   tabs.hidden = true;
   renderLogin(boot);
 }
@@ -69,9 +71,13 @@ function showTab(name) {
 }
 
 async function boot() {
-  state.demo = checkDemo();
+  resetClientState();
   try {
-    await getPlan();
+    const [meRes] = await Promise.all([api('/api/me'), getPlan()]);
+    const u = meRes?.user || {};
+    state.uid = u.uid ?? null;
+    state.username = u.username ?? null;
+    state.demo = !!u.demo;
     await flushOfflineSync();
   } catch (e) {
     if (e.status === 401) return;

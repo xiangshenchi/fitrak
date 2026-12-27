@@ -1,4 +1,4 @@
-import { api, getPlan, state, escapeHtml, toast, enqueueOfflineSync } from '../api.js';
+import { api, getPlan, state, escapeHtml, toast, askConfirm, enqueueOfflineSync } from '../api.js';
 import { todayISO, weekStartISO } from '../stats.js';
 
 export function destroyCharts() {
@@ -32,6 +32,7 @@ export async function renderCharts() {
   ]);
   const chartLoaded = await ensureChart();
   const latestWeight = weights.length ? weights[weights.length - 1].weight : null;
+  const recentWeights = [...weights].reverse().slice(0, 12);
 
   // 汇总全部可追踪动作（按 id 去重）
   const exOptions = [];
@@ -47,11 +48,11 @@ export async function renderCharts() {
 
   app.innerHTML = `<main>
     <div class="page-head"><h1>数据图表</h1><p>体重变化、训练频率与单动作力量进步</p></div>
-    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法添加体重记录</div>' : ''}
+    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法增删体重记录</div>' : ''}
     <section class="card">
       <div class="row bw-row">
-        <input type="date" class="control" id="bwDate" value="${todayISO()}" />
-        <input type="number" class="control" step="0.1" inputmode="decimal" id="bwVal" placeholder="体重 kg" ${state.demo ? 'disabled' : ''} />
+        <input type="date" class="control" id="bwDate" value="${todayISO()}" ${state.demo ? 'disabled' : ''} />
+        <input type="number" class="control" step="0.1" min="0.1" max="500" inputmode="decimal" id="bwVal" placeholder="体重 kg" ${state.demo ? 'disabled' : ''} />
         <button type="button" class="primary" id="bwAdd"${state.demo ? ' disabled' : ''}>${state.demo ? 'Demo 只读' : '记录'}</button>
       </div>
     </section>
@@ -83,6 +84,19 @@ export async function renderCharts() {
           </select>
         </div>
         ${chartLoaded ? '<div class="chart-wrap"><canvas id="eChart"></canvas></div><p class="loading-txt" id="exEmptyMsg" hidden>该动作暂无有效重量记录</p>' : ''}
+      </section>
+    ` : ''}
+
+    ${recentWeights.length ? `
+      <section class="card">
+        <div class="card-head"><h3>最近体重记录</h3></div>
+        <div class="bw-list">
+          ${recentWeights.map(w => `<div class="bw-item">
+            <span class="bw-item-date">${escapeHtml(w.date)}</span>
+            <span class="bw-item-val">${escapeHtml(String(w.weight))} kg</span>
+            ${state.demo ? '' : `<button type="button" class="btn-del" data-bw-del="${w.id}">删除</button>`}
+          </div>`).join('')}
+        </div>
       </section>
     ` : ''}
   </main>`;
@@ -205,8 +219,12 @@ export async function renderCharts() {
 
   document.getElementById('bwAdd').onclick = async () => {
     const date = document.getElementById('bwDate').value;
-    const weight = Number(document.getElementById('bwVal').value);
-    if (!weight) { toast('请输入体重', 'error'); return; }
+    const raw = document.getElementById('bwVal').value.trim();
+    const weight = Number(raw);
+    if (!date) { toast('请选择日期', 'error'); return; }
+    if (!raw || !Number.isFinite(weight) || weight <= 0 || weight > 500) {
+      toast('请输入 0~500 之间的有效体重', 'error'); return;
+    }
     const payload = { date, weight };
     try {
       await api('/api/body-weights', { method: 'POST', body: JSON.stringify(payload) });
@@ -215,10 +233,24 @@ export async function renderCharts() {
     } catch (e) {
       if (e.isNetwork) {
         enqueueOfflineSync('/api/body-weights', 'POST', payload);
-        toast('网络断开，体重已暂存离线队列');
+        toast('网络断开，体重已暂存离线队列', 'info', 3000);
       } else {
-        toast('记录失败，请重试', 'error');
+        toast(e.message || '记录失败，请重试', 'error');
       }
     }
   };
+
+  document.querySelectorAll('[data-bw-del]').forEach(btn => {
+    btn.onclick = async () => {
+      const ok = await askConfirm('删除这条体重记录？', { confirmText: '删除' });
+      if (!ok) return;
+      try {
+        await api('/api/body-weights?id=' + btn.dataset.bwDel, { method: 'DELETE' });
+        toast('已删除体重记录');
+        renderCharts();
+      } catch (e) {
+        toast(e.message || '删除失败，请重试', 'error');
+      }
+    };
+  });
 }

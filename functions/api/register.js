@@ -21,8 +21,8 @@ async function cloneOwnerPlan(env, newUid) {
     const newDayId = oldToNewDayId.get(d.id);
     const stmts = exs.results.map(e =>
       env.DB.prepare(
-        'INSERT INTO plan_exercises (day_id, sort, name, equipment, target_sets, target_reps) VALUES (?, ?, ?, ?, ?, ?)'
-      ).bind(newDayId, e.sort, e.name, e.equipment, e.target_sets, e.target_reps)
+        'INSERT INTO plan_exercises (user_id, day_id, sort, name, equipment, target_sets, target_reps) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).bind(newUid, newDayId, e.sort, e.name, e.equipment, e.target_sets, e.target_reps)
     );
     if (stmts.length) await env.DB.batch(stmts);
   }
@@ -38,8 +38,8 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const username = (body.username || '').trim();
-  const password = body.password || '';
+  const username = (typeof body.username === 'string' ? body.username : '').trim();
+  const password = typeof body.password === 'string' ? body.password : '';
 
   try { await ensureSchema(env); }
   catch { return json({ error: '数据库结构初始化失败，请检查 D1 绑定' }, 500); }
@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env }) {
   if (!password || password.length < 6) {
     return json({ error: '密码至少 6 位' }, 400);
   }
-  if (body.confirm && body.confirm !== password) {
+  if (body.confirm !== undefined && body.confirm !== password) {
     return json({ error: '两次密码不一致' }, 400);
   }
 
@@ -66,14 +66,22 @@ export async function onRequestPost({ request, env }) {
   if (exist) return json({ error: '用户名已存在' }, 409);
 
   const { hash, salt } = await pbkdf2Hash(password);
-  const r = await env.DB.prepare(
-    'INSERT INTO users (username, pwd_hash, pwd_salt, created_at) VALUES (?, ?, ?, ?)'
-  ).bind(username, hash, salt, Date.now()).run();
+  let r;
+  try {
+    r = await env.DB.prepare(
+      'INSERT INTO users (username, pwd_hash, pwd_salt, created_at) VALUES (?, ?, ?, ?)'
+    ).bind(username, hash, salt, Date.now()).run();
+  } catch (e) {
+    if (String(e?.message || '').toLowerCase().includes('unique')) {
+      return json({ error: '用户名已存在' }, 409);
+    }
+    throw e;
+  }
   const newUid = r.meta.last_row_id;
 
   // 克隆 owner 默认计划（失败不阻断注册）
   try { await cloneOwnerPlan(env, newUid); } catch { /* 静默 */ }
 
   const token = await signToken(env.AUTH_SECRET, { uid: newUid, demo: false }, Date.now() + 1000 * 60 * 60 * 24 * 30);
-  return json({ ok: true, username }, 201, setCookieHeader(request, token));
+  return json({ ok: true, username, user: { uid: newUid, username, demo: false } }, 201, setCookieHeader(request, token));
 }

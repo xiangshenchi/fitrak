@@ -1,4 +1,4 @@
-import { verifyToken, parseToken, json } from './_auth.js';
+import { verifyToken, parseToken, getCookie, json } from './_auth.js';
 
 // 白名单：无需登录即可访问
 const PUBLIC_PATHS = ['/api/login', '/api/register'];
@@ -15,10 +15,8 @@ export async function onRequest(context) {
   }
 
   const parsed = parseToken(token);
-  if (!parsed) return json({ error: 'unauthorized' }, 401);
-
-  // v2 token: 有 uid/demo；v1 token（老格式）自动升级为 owner
-  if (parsed.v !== 2 || parsed.uid == null) {
+  // v2 token: 有 uid/demo；v1 token（老格式 parseToken 返回 null）自动升级为 owner
+  if (!parsed || parsed.v !== 2 || parsed.uid == null) {
     context.data = { user: { uid: 1, demo: false } };
   } else {
     context.data = { user: { uid: parsed.uid, demo: !!parsed.demo } };
@@ -30,10 +28,4 @@ export async function onRequest(context) {
   }
 
   return next();
-}
-
-function getCookie(request, name) {
-  const header = request.headers.get('Cookie') || '';
-  const m = header.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return m ? decodeURIComponent(m[1]) : null;
 }

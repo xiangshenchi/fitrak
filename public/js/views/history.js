@@ -1,7 +1,11 @@
-import { api, getPlan, escapeHtml, toast, askConfirm } from '../api.js';
+import { api, getPlan, state, escapeHtml, toast, askConfirm } from '../api.js';
 import { fmtVolume } from '../stats.js';
 
 let histState = { items: [], hasMore: false, next: null };
+
+export function resetHistoryState() {
+  histState = { items: [], hasMore: false, next: null };
+}
 
 export async function renderHistory(reset = true) {
   const app = document.getElementById('app');
@@ -45,6 +49,7 @@ export async function renderHistory(reset = true) {
   };
 
   app.innerHTML = `<main>
+    ${state.demo ? '<div class="demo-banner">Demo 模式 · 只读，无法删除记录</div>' : ''}
     <div class="page-head"><h1>训练记录</h1><p>已加载 ${histState.items.length} 次训练</p></div>
     ${histState.items.length ? histState.items.map(s => `
       <section class="card hist-card">
@@ -53,7 +58,7 @@ export async function renderHistory(reset = true) {
             <div class="hist-date">${escapeHtml(s.date)}</div>
             <div class="hist-day">${escapeHtml(dayName(s.day_id))}</div>
           </div>
-          <button type="button" class="btn-del" data-del="${s.id}">删除</button>
+          ${state.demo ? '' : `<button type="button" class="btn-del" data-del="${s.id}">删除</button>`}
         </div>
         <div class="hist-detail">${detailHtml(s)}</div>
       </section>`).join('') : '<div class="empty">还没有训练记录，去「今天」记录一次吧。</div>'}

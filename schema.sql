@@ -68,9 +68,14 @@ CREATE TABLE login_attempts (
 );
 
 CREATE INDEX idx_sessions_date_day ON sessions(date, day_id);
+CREATE INDEX idx_sessions_user_date_day ON sessions(user_id, date, day_id);
 CREATE INDEX idx_set_logs_session ON set_logs(session_id);
+CREATE INDEX idx_set_logs_user_session ON set_logs(user_id, session_id);
+CREATE INDEX idx_plan_days_user ON plan_days(user_id);
 CREATE INDEX idx_plan_exercises_day ON plan_exercises(day_id);
+CREATE INDEX idx_plan_exercises_user_day ON plan_exercises(user_id, day_id);
 CREATE INDEX idx_body_weights_date ON body_weights(date);
+CREATE INDEX idx_body_weights_user_date ON body_weights(user_id, date);
 CREATE INDEX idx_login_attempts_ip_ts ON login_attempts(ip, ts);
 
 -- 动作示范教程链接（动作名 -> MuscleWiki 具体页；缺失时前端回退为站内检索）

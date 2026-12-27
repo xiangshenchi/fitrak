@@ -34,6 +34,13 @@ export async function pbkdf2Hash(password) {
   return { hash: b64(dk), salt: b64(salt) };
 }
 
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 export async function pbkdf2Verify(password, hashB64, saltB64) {
   try {
     const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
@@ -44,7 +51,7 @@ export async function pbkdf2Verify(password, hashB64, saltB64) {
       { name: 'PBKDF2', salt, iterations: 60000, hash: 'SHA-256' },
       keyMaterial, 32 * 8
     );
-    return b64(dk) === hashB64;
+    return timingSafeEqualStr(b64(dk), hashB64);
   } catch { return false; }
 }
 
@@ -71,7 +78,7 @@ export function parseToken(token) {
   try {
     const json = dec.decode(fromB64url(parts[0]));
     const obj = JSON.parse(json);
-    return obj;
+    return obj && typeof obj === 'object' ? obj : null;
   } catch { return null; }
 }
 
@@ -81,15 +88,15 @@ export async function verifyToken(secret, token) {
   if (parts.length !== 2) return false;
   let payload;
   try { payload = dec.decode(fromB64url(parts[0])); } catch { return false; }
-  // v2 格式：带 JSON + exp 检查
+  // v2 格式：带 JSON + exp 检查；v1 格式：严格匹配 v1.<exp> 且未过期
   try {
     const p = JSON.parse(payload);
-    if (p.v === 2 && (!p.exp || p.exp < Date.now())) return false;
-  } catch { /* v1 格式（纯字符串 "v1.<exp>"）：也检查过期 */
-    try {
-      const m = payload.match(/^v1\.(\d+)$/);
-      if (m && Number(m[1]) < Date.now()) return false;
-    } catch { }
+    if (!p || typeof p !== 'object' || p.v !== 2 || !Number.isFinite(p.exp) || p.exp < Date.now()) {
+      return false;
+    }
+  } catch {
+    const m = payload.match(/^v1\.(\d+)$/);
+    if (!m || Number(m[1]) < Date.now()) return false;
   }
   try {
     const sigBytes = fromB64url(parts[1]);
